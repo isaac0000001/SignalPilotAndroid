@@ -3,7 +3,7 @@ import os
 import secrets
 from decimal import Decimal
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException\nfrom fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from .domain import OrderRequest, OrderResult, RiskLimits
@@ -16,6 +16,18 @@ app = FastAPI(
     title="ApexTrade API", version="0.2.0",
     description="Personal multi-asset trading platform foundation. Paper execution only.",
     docs_url="/docs" if APP_ENV != "production" else None, redoc_url=None,
+)
+allowed_origins = [
+    origin.strip()
+    for origin in os.getenv("APEXTRADE_CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(",")
+    if origin.strip()
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type", "X-API-Key"],
 )
 gateway = PaperExecutionGateway(RiskEngine(RiskLimits()))
 REFERENCE_PRICES = {
