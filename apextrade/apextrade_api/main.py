@@ -91,4 +91,6 @@ def account():
     return gateway.account_snapshot().model_dump(mode="json")
 
 
-web_dir = Path(__file__).resolve().parent.parent / "web"\nif web_dir.is_dir():\n    app.mount("/", StaticFiles(directory=web_dir, html=True), name="terminal")
+web_dir = Path(__file__).resolve().parent.parent / "web"
+if web_dir.is_dir():
+    app.mount("/", StaticFiles(directory=web_dir, html=True), name="terminal")
