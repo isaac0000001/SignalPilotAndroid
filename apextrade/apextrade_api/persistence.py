@@ -8,9 +8,10 @@ from __future__ import annotations
 import json
 import os
 from decimal import Decimal
+from datetime import datetime, timezone
 from pathlib import Path
 
-from sqlalchemy import Column, MetaData, Numeric, String, Table, create_engine, select, update
+from sqlalchemy import Column, DateTime, Integer, MetaData, Numeric, String, Table, create_engine, select, update
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import IntegrityError
 
@@ -24,6 +25,18 @@ orders = Table(
     Column("order_id", String(36), nullable=False, unique=True),
     Column("request_json", String, nullable=False),
     Column("result_json", String, nullable=False),
+)
+audit_events = Table(
+    "apextrade_audit_events", metadata,
+    Column("event_id", Integer, primary_key=True, autoincrement=True),
+    Column("event_type", String(40), nullable=False),
+    Column("client_order_id", String(80), nullable=False, index=True),
+    Column("order_id", String(36), nullable=False),
+    Column("symbol", String(30), nullable=False),
+    Column("side", String(8), nullable=False),
+    Column("quantity", Numeric(24, 8), nullable=False),
+    Column("price", Numeric(24, 8), nullable=False),
+    Column("occurred_at", DateTime(timezone=True), nullable=False),
 )
 accounts = Table(
     "apextrade_paper_account", metadata,
@@ -114,6 +127,16 @@ class PaperOrderRepository:
                     .where(accounts.c.account_id == "paper")
                     .values(open_notional=snapshot.open_notional + request.quantity * price)
                 )
+                connection.execute(audit_events.insert().values(
+                    event_type="PAPER_ORDER_FILLED",
+                    client_order_id=request.client_order_id,
+                    order_id=result.order_id,
+                    symbol=request.symbol,
+                    side=request.side.value,
+                    quantity=request.quantity,
+                    price=price,
+                    occurred_at=datetime.now(timezone.utc),
+                ))
                 return result
         except IntegrityError:
             # A concurrent retry may win the unique client-order-ID constraint.
@@ -131,6 +154,27 @@ class PaperOrderRepository:
         with self.engine.connect() as connection:
             rows = connection.execute(select(orders).order_by(orders.c.client_order_id)).mappings().all()
         return [self._result(row) for row in rows]
+
+    def list_audit_events(self, limit: int = 100) -> list[dict]:
+        bounded_limit = max(1, min(limit, 500))
+        with self.engine.connect() as connection:
+            rows = connection.execute(
+                select(audit_events).order_by(audit_events.c.event_id.desc()).limit(bounded_limit)
+            ).mappings().all()
+        return [
+            {
+                "event_id": row["event_id"],
+                "event_type": row["event_type"],
+                "client_order_id": row["client_order_id"],
+                "order_id": row["order_id"],
+                "symbol": row["symbol"],
+                "side": row["side"],
+                "quantity": str(row["quantity"]),
+                "price": str(row["price"]),
+                "occurred_at": row["occurred_at"].isoformat(),
+            }
+            for row in rows
+        ]
 
     def account_snapshot(self) -> AccountSnapshot:
         with self.engine.connect() as connection:
