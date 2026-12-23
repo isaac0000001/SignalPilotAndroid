@@ -22,7 +22,7 @@
 </div><div class="foot">APEXTRADE IS A PAPER-TRADING DEVELOPMENT TERMINAL. No live trading, broker routing, real-time data, or customer accounts are enabled. Never use this build for financial decisions.</div>
 </main>
 <script>
-const $=id=>document.getElementById(id);let api="",key="";
+const $=id=>document.getElementById(id);let api=window.location.origin,key="";$("base").value=api;
 function headers(){return {"Content-Type":"application/json","X-API-Key":key}}
 async function call(path,options={}){const r=await fetch(api+path,{...options,headers:{...headers(),...(options.headers||{})}});let d;try{d=await r.json()}catch{d={}}if(!r.ok)throw Error(d.detail||"API request failed ("+r.status+")");return d}
 function money(v){return Number(v).toLocaleString(undefined,{maximumFractionDigits:2})}
