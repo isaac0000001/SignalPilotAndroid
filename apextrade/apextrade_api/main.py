@@ -4,7 +4,7 @@ import secrets
 from decimal import Decimal
 
 from fastapi import Depends, FastAPI, Header, HTTPException\nfrom fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field\nfrom fastapi.staticfiles import StaticFiles\nfrom pathlib import Path
 
 from .domain import OrderRequest, OrderResult, RiskLimits
 from .execution import PaperExecutionGateway
@@ -84,4 +84,4 @@ def submit_order(payload: SubmitOrder):
 
 @app.get("/v1/account", dependencies=[Depends(require_api_key)])
 def account():
-    return gateway.account_snapshot().model_dump(mode="json")
+    return gateway.account_snapshot().model_dump(mode="json")\n\n\nweb_dir = Path(__file__).resolve().parent.parent / "web"\nif web_dir.is_dir():\n    app.mount("/", StaticFiles(directory=web_dir, html=True), name="terminal")
