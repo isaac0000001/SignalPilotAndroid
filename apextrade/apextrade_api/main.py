@@ -2,28 +2,31 @@
 import os
 import secrets
 from decimal import Decimal
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pathlib import Path
-
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .domain import OrderRequest, OrderResult, RiskLimits
 from .execution import PaperExecutionGateway
+from .persistence import PaperOrderRepository, build_engine
 from .risk import RiskEngine, RiskRejected
 
 API_KEY = os.getenv("APEXTRADE_API_KEY", "")
 APP_ENV = os.getenv("APEXTRADE_ENV", "development").lower()
 app = FastAPI(
-    title="ApexTrade API", version="0.2.0",
+    title="ApexTrade API", version="0.3.0",
     description="Personal multi-asset trading platform foundation. Paper execution only.",
     docs_url="/docs" if APP_ENV != "production" else None, redoc_url=None,
 )
 allowed_origins = [
     origin.strip()
-    for origin in os.getenv("APEXTRADE_CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(",")
+    for origin in os.getenv(
+        "APEXTRADE_CORS_ORIGINS",
+        "http://localhost:3000,http://127.0.0.1:3000",
+    ).split(",")
     if origin.strip()
 ]
 app.add_middleware(
@@ -33,7 +36,15 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type", "X-API-Key"],
 )
-gateway = PaperExecutionGateway(RiskEngine(RiskLimits()))
+# A single persistent repository is shared by API requests. Production startup
+# refuses to use SQLite or an implicit development database.
+database_engine = build_engine()
+if APP_ENV == "production" and database_engine.dialect.name != "postgresql":
+    raise RuntimeError("A PostgreSQL database is required when APEXTRADE_ENV=production")
+gateway = PaperExecutionGateway(
+    RiskEngine(RiskLimits()),
+    PaperOrderRepository(database_engine),
+)
 REFERENCE_PRICES = {
     "EURUSD": Decimal("1.08000"), "GBPUSD": Decimal("1.27000"),
     "USDJPY": Decimal("150.000"), "XAUUSD": Decimal("2050.00"),
