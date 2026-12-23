@@ -40,3 +40,14 @@ def test_persistent_idempotency_rejects_changed_payload(tmp_path):
     import pytest
     with pytest.raises(ValueError, match="different order"):
         repository.submit(changed, Decimal("1.08"), RiskEngine(RiskLimits()))
+
+
+def test_order_submission_writes_audit_event_in_same_store(tmp_path):
+    db_path = tmp_path / "apextrade-audit.db"
+    repository = PaperOrderRepository(create_engine(f"sqlite:///{db_path}", future=True))
+    repository.submit(make_request("audit-order-0001"), Decimal("1.08"), RiskEngine(RiskLimits()))
+
+    events = repository.list_audit_events()
+    assert len(events) == 1
+    assert events[0]["event_type"] == "PAPER_ORDER_FILLED"
+    assert events[0]["client_order_id"] == "audit-order-0001"
