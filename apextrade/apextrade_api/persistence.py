@@ -53,7 +53,10 @@ def build_engine(database_url: str | None = None) -> Engine:
 
 class PaperOrderRepository:
     def __init__(self, engine: Engine | None = None):
-        self.engine = engine or build_engine()
+        # Isolated in-memory storage is the safe default for unit tests.
+        self.engine = engine or create_engine(
+            "sqlite://", connect_args={"check_same_thread": False}, future=True
+        )
         metadata.create_all(self.engine)
         with self.engine.begin() as connection:
             row = connection.execute(
@@ -126,7 +129,7 @@ class PaperOrderRepository:
 
     def list_orders(self) -> list[OrderResult]:
         with self.engine.connect() as connection:
-            rows = connection.execute(select(orders).order_by(orders.c.rowid if self.engine.dialect.name == "sqlite" else orders.c.client_order_id)).mappings().all()
+            rows = connection.execute(select(orders).order_by(orders.c.client_order_id)).mappings().all()
         return [self._result(row) for row in rows]
 
     def account_snapshot(self) -> AccountSnapshot:
