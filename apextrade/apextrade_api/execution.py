@@ -19,3 +19,6 @@ class PaperExecutionGateway:
 
     def account_snapshot(self) -> AccountSnapshot:
         return self._repository.account_snapshot()
+
+    def audit_events(self, limit: int = 100) -> list[dict]:
+        return self._repository.list_audit_events(limit)
