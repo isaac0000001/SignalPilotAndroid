@@ -52,3 +52,9 @@ m4/lt~obsolete.m4
 # can automatically generate from config.status script
 # (which is called by configure script))
 Makefile
+
+# ApexTrade local development database and Python artifacts
+.apextrade-dev.db
+.apextrade-dev.db-*
+__pycache__/
+.pytest_cache/
