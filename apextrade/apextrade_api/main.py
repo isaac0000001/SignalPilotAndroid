@@ -97,6 +97,13 @@ def submit_order(payload: SubmitOrder):
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
+@app.get("/v1/audit-events", dependencies=[Depends(require_api_key)])
+def audit_events(limit: int = 100):
+    if limit < 1 or limit > 500:
+        raise HTTPException(status_code=422, detail="limit must be between 1 and 500")
+    return gateway.audit_events(limit)
+
+
 @app.get("/v1/account", dependencies=[Depends(require_api_key)])
 def account():
     return gateway.account_snapshot().model_dump(mode="json")
