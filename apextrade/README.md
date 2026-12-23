@@ -47,3 +47,6 @@ Tests:
 ```bash
 pytest
 ```
+
+
+CI note: the test runner sets PYTHONPATH to the ApexTrade project root so the local package imports resolve consistently.
