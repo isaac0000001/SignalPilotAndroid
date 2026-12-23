@@ -8,13 +8,14 @@ from apextrade_api.risk import RiskEngine, RiskRejected
 
 
 def request(client_id="test-order-0001", **kwargs):
-    return OrderRequest(
-        client_order_id=client_id,
-        symbol="EURUSD",
-        side=Side.BUY,
-        quantity=Decimal("1000"),
-        **kwargs,
-    )
+    values = {
+        "client_order_id": client_id,
+        "symbol": "EURUSD",
+        "side": Side.BUY,
+        "quantity": Decimal("1000"),
+    }
+    values.update(kwargs)
+    return OrderRequest(**values)
 
 
 def gateway():
